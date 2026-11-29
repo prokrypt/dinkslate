@@ -15,7 +15,7 @@ A dedicated writing firmware for the **Xteink X4** e-paper device. Pairs with an
 - **Auto-Save** — content is silently saved to SD card after 10 seconds of idle, every 60 seconds during continuous typing, and at each paragraph break (at most once every 3 seconds); no manual save required. Every exit path (back button, Esc, power button, sleep, restart) also saves automatically
 - **Safe Writes** — saves use a write-verify + `.bak` rotation pattern; a failed or interrupted write never destroys the previous version. Orphaned files from a crash are recovered automatically on next boot
 - **Clean Mode** — hides all UI chrome while editing so only your text is on screen (Ctrl+Z to toggle)
-- **Find** — Ctrl+F opens a find bar at the bottom of the editor. Enter jumps to the next match (wraps around), Esc closes it
+- **Find** — Ctrl+F opens a find bar at the bottom of the editor. Enter jumps to the next match (ignores case, wraps around), Esc closes it
 - **Clipboard** — select text with Shift+arrows, Shift+Home/End, or Ctrl+A, then copy, cut, and paste with Ctrl+C, Ctrl+X, and Ctrl+V
 - **Keyboard Layouts** — US QWERTY, Russian (ЙЦУКЕН), and German (QWERTZ). Choose one in Settings, or press Ctrl+K in the editor to cycle; the active layout shows in the header
 - **Word Count** — Ctrl+W toggles a word count in the editor

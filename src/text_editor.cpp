@@ -471,21 +471,45 @@ void editorPaste() {
   editorInsertText(clipboard);  // replaces a selection; nothing changes if it would not fit
 }
 
+// Lower-cased code point at s (*len = its byte length) for the layouts' letters:
+// ASCII, Latin-1 (DE umlauts) and Cyrillic (RU). Their upper and lower forms have the
+// same UTF-8 length, so a case-insensitive hit spans exactly the query's bytes.
+static uint32_t foldedAt(const char* s, int* len) {
+  unsigned char c = static_cast<unsigned char>(s[0]);
+  *len = 1;
+  if (c < 0x80) return (c >= 'A' && c <= 'Z') ? c + 32 : c;
+  if ((c & 0xE0) != 0xC0 || (static_cast<unsigned char>(s[1]) & 0xC0) != 0x80) return c;  // other bytes: exact
+  *len = 2;
+  uint32_t cp = ((c & 0x1F) << 6) | (s[1] & 0x3F);
+  if ((cp >= 0xC0 && cp <= 0xDE && cp != 0xD7) || (cp >= 0x410 && cp <= 0x42F)) return cp + 0x20;
+  if (cp >= 0x400 && cp <= 0x40F) return cp + 0x50;  // Ё etc.
+  return cp;
+}
+
+static bool findMatchAt(int i, const char* query, int qlen) {
+  for (int k = 0; k < qlen;) {
+    int a, b;
+    if (foldedAt(textBuffer + i + k, &a) != foldedAt(query + k, &b) || a != b) return false;
+    k += a;
+  }
+  return true;
+}
+
 bool editorFindNext(const char* query) {
   if (!query || query[0] == '\0' || textLength == 0) return false;
   int qlen = (int)strlen(query);
   if (qlen > (int)textLength) return false;
 
-  // Search forward from the caret, then wrap to the start. Plain byte compare is
-  // UTF-8 safe: the query's bytes only match a whole character's bytes in the buffer.
+  // Search forward from the caret, then wrap to the start. UTF-8 safe: the query's
+  // characters only match whole characters in the buffer.
   int from = cursorPosition;
   int match = -1;
   for (int i = from; i + qlen <= (int)textLength; i++) {
-    if (memcmp(textBuffer + i, query, qlen) == 0) { match = i; break; }
+    if (findMatchAt(i, query, qlen)) { match = i; break; }
   }
   if (match < 0) {
     for (int i = 0; i < from && i + qlen <= (int)textLength; i++) {  // incl. matches straddling the caret
-      if (memcmp(textBuffer + i, query, qlen) == 0) { match = i; break; }
+      if (findMatchAt(i, query, qlen)) { match = i; break; }
     }
   }
   if (match < 0) return false;
