@@ -228,7 +228,7 @@ python3 sync/microslate_sync.py
 #### How sync works
 
 - One-way backup: device → PC. Nothing is ever uploaded or deleted.
-- Files already on the PC with the same name and size are skipped
+- Every note is fetched; only new or changed ones are written to the PC
 - Files deleted from the device are **not** deleted from the PC — they stay as a backup
 - The device HTTP server is **read-only** — no one on the network can modify or delete files
 - WiFi turns off automatically after sync completes or after 60 seconds of no activity
