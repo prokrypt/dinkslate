@@ -395,14 +395,18 @@ void updateFileTitle(const char* filename, const char* newTitle) {
     char oldPath[320], newPath[320];
     snprintf(oldPath, sizeof(oldPath), "/notes/%s", filename);
     snprintf(newPath, sizeof(newPath), "/notes/%s", newFilename);
-    if (SdMan.rename(oldPath, newPath)) {
-      // Move the backup too, or it stays behind under the old name.
-      char oldBak[336], newBak[336];
-      snprintf(oldBak, sizeof(oldBak), "%s.bak", oldPath);
-      snprintf(newBak, sizeof(newBak), "%s.bak", newPath);
-      SdMan.remove(newBak);   // stale backup of an earlier note with this name
-      SdMan.rename(oldBak, newBak);
+    if (!SdMan.rename(oldPath, newPath)) {
+      // Keep the old name: switching the editor would save a duplicate note under the new one.
+      if (strcmp(editorGetCurrentFile(), filename) == 0) editorSetCurrentTitle(shownTitle);
+      SdMan.sleep();
+      return;
     }
+    // Move the backup too, or it stays behind under the old name.
+    char oldBak[336], newBak[336];
+    snprintf(oldBak, sizeof(oldBak), "%s.bak", oldPath);
+    snprintf(newBak, sizeof(newBak), "%s.bak", newPath);
+    SdMan.remove(newBak);   // stale backup of an earlier note with this name
+    SdMan.rename(oldBak, newBak);
 
     if (strcmp(editorGetCurrentFile(), filename) == 0) {
       editorSetCurrentFile(newFilename);
