@@ -129,6 +129,15 @@ static void releaseHeldKeys() {
   memset(lastReport, 0, 8);
 }
 
+// True while the keyboard's last report holds keyCode. Key repeat checks it, so a release
+// event dropped by a full input queue can't leave a key repeating.
+bool bleKeyHeld(uint8_t keyCode) {
+  for (int i = 2; i < 8; i++) {
+    if (lastReport[i] == keyCode) return true;
+  }
+  return false;
+}
+
 // Keyboard notification callback
 static void onKeyboardNotify(NimBLERemoteCharacteristic* pRemChar,
                               uint8_t* pData, size_t length, bool isNotify) {
