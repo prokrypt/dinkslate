@@ -28,6 +28,7 @@ uint32_t getCurrentPasskey();
 bool isDeviceScanning();
 void refreshScanNow();
 void clearAllBluetoothBonds();
+bool bleKeyHeld(uint8_t keyCode);
 
 // --- Input Queue ---
 static KeyEvent inputQueue[INPUT_QUEUE_SIZE];
@@ -692,6 +693,8 @@ int processAllInput() {
       repeatEvent.keyCode = 0;
     }
   }
+  // Its release can be lost to a full queue; the keyboard's report still says it is up.
+  if (repeatEvent.keyCode != 0 && !bleKeyHeld(repeatEvent.keyCode)) repeatEvent.keyCode = 0;
   // Text screens only: in Settings a held Right/Left would flip Dark Mode
   // (whole-screen inversions) or cycle orientation every frame, and in
   // Bluetooth it restarts scans.
