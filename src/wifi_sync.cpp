@@ -197,30 +197,20 @@ static bool getSavedPassword(const char* ssid, char* passBuf, int passBufSize) {
 }
 
 static void saveCredential(const char* ssid, const char* pass) {
-  int count = wifiPrefs.getInt("wifi_count", 0);
-
-  // Check if already saved — update in place
-  for (int i = 0; i < count && i < MAX_SAVED_NETWORKS; i++) {
-    char sKey[16], pKey[16];
-    snprintf(sKey, sizeof(sKey), "wifi_ssid_%d", i);
-    snprintf(pKey, sizeof(pKey), "wifi_pass_%d", i);
-    String savedSSID = wifiPrefs.getString(sKey, "");
-    if (savedSSID.length() > 0 && strcmp(savedSSID.c_str(), ssid) == 0) {
-      wifiPrefs.putString(pKey, pass);
-      return;
-    }
+  // Keep the list oldest-first: a re-saved network moves to the end, and a full list
+  // drops the oldest (slot 0) instead of overwriting slot 0 with every new network.
+  forgetCredential(ssid);
+  if (wifiPrefs.getInt("wifi_count", 0) >= MAX_SAVED_NETWORKS) {
+    forgetCredential(wifiPrefs.getString("wifi_ssid_0", "").c_str());
   }
-
-  // Add new entry (wrap around if full)
-  int slot = count < MAX_SAVED_NETWORKS ? count : (count % MAX_SAVED_NETWORKS);
+  int slot = wifiPrefs.getInt("wifi_count", 0);
+  if (slot >= MAX_SAVED_NETWORKS) slot = MAX_SAVED_NETWORKS - 1;  // slot 0 unreadable: replace the last
   char sKey[16], pKey[16];
   snprintf(sKey, sizeof(sKey), "wifi_ssid_%d", slot);
   snprintf(pKey, sizeof(pKey), "wifi_pass_%d", slot);
   wifiPrefs.putString(sKey, ssid);
   wifiPrefs.putString(pKey, pass);
-  if (count < MAX_SAVED_NETWORKS) {
-    wifiPrefs.putInt("wifi_count", count + 1);
-  }
+  wifiPrefs.putInt("wifi_count", slot + 1);
   writeWifiBackup();
 }
 
